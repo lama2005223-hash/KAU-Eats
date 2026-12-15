@@ -1,283 +1,507 @@
 # KAU Eats
 
-**Your campus. Your cravings.** — *Good food. Great campus days.*
+**Your campus. Your cravings.**
 
-KAU Eats is a bilingual (English / Arabic) campus dining discovery guide for female students and faculty on the female campus of King Abdulaziz University, Jeddah. It brings the campus's food trucks, cafeterias and cafés into one searchable place with menus, prices, locations, favourites, reviews, price comparison and weather-based suggestions.
+A bilingual campus dining discovery web application developed for CPIT-405 (Web Applications) at King Abdulaziz University.
 
-> KAU Eats is an **independent student project** for CPIT-405 (Web Applications). It is not affiliated with or endorsed by King Abdulaziz University. It is a discovery guide, **not** an ordering, payment, delivery or reservation service.
+## Live Demo
 
----
+- Website: https://kau-eats.vercel.app/
+- GitHub: https://github.com/lama2005223-hash/KAU-Eats
+- Deployment: Vercel
+- Project Budget: 0 SAR (Free-tier services)
 
-## Contents
+## Project Overview
 
-1. [Problem, solution and audience](#problem-solution-and-audience)
-2. [Features](#features)
-3. [Screenshots](#screenshots)
-4. [Technology stack](#technology-stack)
-5. [Project structure](#project-structure)
-6. [Quick start (preview mode)](#quick-start-preview-mode)
-7. [Firebase setup](#firebase-setup)
-8. [Weather API setup](#weather-api-setup)
-9. [Environment variables](#environment-variables)
-10. [Creating the first administrator](#creating-the-first-administrator)
-11. [Importing campus data](#importing-campus-data)
-12. [Testing](#testing)
-13. [Deployment (Vercel)](#deployment-vercel)
-14. [Known limitations](#known-limitations)
-15. [Team](#team)
-16. [Attribution](#attribution)
-17. [Course requirement checklist](#course-requirement-checklist)
+KAU Eats helps students and faculty discover food trucks, cafeterias, and cafes on the female campus of King Abdulaziz University.
 
----
+The application provides a central platform for exploring dining locations, browsing menus, comparing prices, and receiving personalized recommendations.
 
-## Problem, solution and audience
+KAU Eats is an independent student project and is not officially affiliated with King Abdulaziz University.
 
-**Problem.** Students on the female campus have no single place to find out which food trucks, cafeterias and cafés exist, what they sell, what things cost and where they are. Today that means walking between buildings or asking friends.
+## Problem and Solution
 
-**Solution.** A responsive web app where students can search any craving (in English or Arabic), see every place that sells it with prices, compare similar items, find food near their building, read and write reviews, save favourites across devices, and report outdated information. Administrators maintain the data from a dashboard, without touching code.
+### Problem
 
-**Audience.** Female students and faculty at the KAU female campus in Jeddah.
+Students often spend time searching for food options, prices, menus, and dining locations across campus.
 
-**Course framing.** CPIT-405's brief asks for a tourism- or entertainment-related app. KAU Eats is framed as a **local points-of-interest and dining discovery guide** for the campus. This framing is **subject to instructor approval**.
+### Solution
+
+KAU Eats addresses this problem through a searchable local dining and points-of-interest discovery guide that helps students make informed decisions and discover campus dining experiences.
 
 ## Features
 
-| Area | What it does |
+### User Authentication
+
+- User registration and login
+- Secure password handling using Firebase Authentication
+- Session management
+- Logout
+- User profile management
+- Password reset
+- Verified email change
+
+### Security and Protected Routes
+
+- Authentication-based route protection
+- Automatic redirection for unauthenticated users
+- Role-based access control
+- Administrator-only dashboard
+- Firebase Security Rules
+- Protected user data
+
+### Campus Dining Discovery
+
+- Campus dining directory
+- Food trucks, cafeterias, and cafes
+- Real campus dining information
+- Menus and product prices
+- Location information
+- Restaurant and menu images
+- Building-based recommendations
+
+### Search and Filtering
+
+- Bilingual search
+- Search autocomplete
+- Recent searches
+- Category filtering
+- Building and zone filtering
+- Sorting options
+- Price comparison
+
+### User Interaction
+
+- Save favorite places and products
+- Persistent favorites across sessions
+- Ratings and reviews
+- Submit suggestions and corrections
+- View personal profile information
+
+### Weather Integration
+
+- Real-time weather information for Jeddah
+- Weather-based food and drink recommendations
+- API loading states
+- API error handling
+- Cached responses
+- Graceful fallback behavior
+
+### Administrator Dashboard
+
+- Dashboard statistics
+- Manage dining locations
+- Manage menus and products
+- Manage prices and availability
+- Manage reviews
+- Manage user suggestions
+- View user information
+
+### User Interface
+
+- English and Arabic languages
+- Right-to-left (RTL) support
+- Light and dark modes
+- Responsive layouts
+- Loading indicators
+- Form validation
+- Error messages
+- User feedback
+- Accessible interface components
+
+## Technology Stack
+
+| Technology | Purpose |
 |---|---|
-| Search | Client-side bilingual search over places, products, aliases, categories, buildings and zones. Arabic letter normalisation (أ/إ/آ→ا, ة→ه, ى→ي, diacritics), debounced autocomplete grouped into Places / Products / Categories / Locations, keyboard navigation, and recent searches (pick, remove one, clear all). |
-| Explore | All / Places / Products modes. Category, zone and building filters. Sorting by A–Z, price (numeric product price; the minimum known menu price for places, labelled as such) and popularity (how many users saved the item). Filters live in the URL, so results can be shared. |
-| Place details | Searchable digital menu grouped by category, original menu photos in a zoomable multi-image viewer, a Leaflet/OpenStreetMap map that only appears for **verified** coordinates, written directions, a ratings distribution and reviews, and a "Suggest an update" button. |
-| Favourites | Places and individual products, stored in Firestore at `users/{uid}/favorites/{type_id}` (deterministic IDs, so no duplicates). A real-time listener keeps heart buttons in sync across pages and devices. Guests are sent to log in, and the favourite they tried to save is added right after. |
-| Price comparison | Compare up to 6 items (saved locally). Sort by price, highlight the lowest known price, warn when sizes or product types differ, and suggest similar items from the same comparison group. |
-| Near my building | Pick a building (no GPS tracking). Results are grouped by same building → same zone → elsewhere. Straight-line distance appears only when verified coordinates exist, and there are never walking times. |
-| Weather | OpenWeatherMap current weather for Jeddah through a serverless proxy (the key stays on the server). Results are cached for 15 minutes and marked as live or cached. Hot (≥30 °C) suggests cold drinks, mild (22–30 °C) suggests snacks and drinks, cool (<22 °C) suggests hot drinks, all linked to real products. If the weather fails, the rest of the site keeps working. |
-| Reviews | 1–5 stars plus an optional comment (≤1000 characters). One review per user per place (ID `uid_placeId`), which users can edit or delete. Averages use published reviews only. Admins can hide, restore or delete. |
-| Suggestions | Users report incorrect prices, hours, locations and so on, with an optional photo. Each report has a status (Pending → Under review → Approved / Rejected) and admin notes, and users can see it on their profile. Approval **never** changes data automatically. |
-| Accounts | Firebase Auth email/password: register (role is always `user`), login with Remember me, password reset, logout, edit display name, and verified email change with re-authentication. |
-| Admin | Dashboard stats, plus management of places, buildings, menus/products (prices, availability, comparison groups, aliases), image uploads (validation, preview, progress, replacement, cleanup), users (with role changes through a Cloud Function), reviews and suggestions. Every admin table is searchable, filterable and paginated. |
-| UI | Light/dark theme and EN/AR with full RTL. Both choices persist, cover every page including admin, and are applied before first paint. Responsive from 375 px to 1440 px+. Includes skeletons, empty/error states, toasts, accessible dialogs and reduced-motion support. |
+| React 19 | Frontend development |
+| Vite | Development and build tooling |
+| React Router | Routing and navigation |
+| React Hooks | Component logic |
+| Context API | State management |
+| CSS3 | Styling and responsive design |
+| Firebase Authentication | User authentication |
+| Cloud Firestore | Database and persistence |
+| Firebase Security Rules | Data protection |
+| OpenWeatherMap API | External weather integration |
+| Fetch API | HTTP requests |
+| Leaflet | Interactive maps |
+| OpenStreetMap | Map data |
+| i18next | Internationalization |
+| Vitest | Automated testing |
+| ESLint | Code quality |
+| Git | Version control |
+| GitHub | Source code repository |
+| Vercel | Deployment |
 
-## Screenshots
-
-Replace these placeholders with real screenshots once the team's data is loaded:
-
-| Home | Explore | Place details | Admin |
-|---|---|---|---|
-| `docs/screenshots/home.png` | `docs/screenshots/explore.png` | `docs/screenshots/place.png` | `docs/screenshots/admin.png` |
-
-## Technology stack
-
-- **Frontend:** React 19, Vite 8, JavaScript/JSX, React Router 7, React Context + Hooks, plain CSS3 with custom properties, lucide-react icons, i18next + react-i18next
-- **Backend:** Firebase Authentication, Cloud Firestore, Firebase Storage, Security Rules, Cloud Functions (optional, for popularity counts and role changes)
-- **External API:** OpenWeatherMap Current Weather, called with `fetch` through `/api/weather`
-- **Map:** Leaflet with OpenStreetMap tiles, loaded only on pages that need it
-- **Tooling:** ESLint 10, Vitest, @firebase/rules-unit-testing, Firebase Emulator Suite, npm
-- **Hosting:** Vercel (static SPA + serverless function)
-
-## Project structure
+## Project Structure
 
 ```text
 kau-eats/
-├── api/                    # Vercel serverless function: weather proxy
-│   ├── weather.js
-│   └── _weatherCore.js     # shared with the Vite dev middleware
-├── data/                   # import templates (JSON + CSV)
-├── docs/                   # testing checklist, traceability, demo outline
-├── functions/              # Cloud Functions: popularity counter, setUserRole
-├── public/                 # favicon, hero illustration, demo placeholder images
-├── scripts/                # set-admin.js, import-data.js (Admin SDK, server-side only)
+├── api/
+├── data/
+├── docs/
+├── functions/
+├── public/
+├── scripts/
 ├── src/
-│   ├── components/{common,layout,places,products,search,reviews,weather,admin}/
-│   ├── context/            # Theme, Language, Toast, Auth, Data, Favorites, Compare
-│   ├── data/demo-seed.json # 12 FICTIONAL demo places (5 trucks, 3 cafeterias, 4 cafés)
-│   ├── hooks/              # useDebounce, useWeather, useRecentSearches, useDocumentTitle
-│   ├── i18n/ + locales/    # en.json, ar.json
-│   ├── pages/ + pages/admin/
-│   ├── routes/             # ProtectedRoute, AdminRoute
-│   ├── services/           # firebase, auth, places, products, favorites, reviews, suggestions, storage, users, stats, weather
-│   ├── styles/index.css    # design system (light + dark tokens, RTL-safe)
-│   └── utils/              # normalize, search, sorting, geo, weather, validation, format…
-├── tests/unit/             # Vitest unit tests
-├── tests/rules/            # Firestore + Storage security-rules tests (emulator)
-├── firestore.rules  firestore.indexes.json  storage.rules  firebase.json
-├── vercel.json  .env.example  eslint.config.js  vite.config.js
+│   ├── components/
+│   ├── context/
+│   ├── data/
+│   ├── hooks/
+│   ├── i18n/
+│   ├── locales/
+│   ├── pages/
+│   ├── routes/
+│   ├── services/
+│   ├── styles/
+│   └── utils/
+├── tests/
+│   ├── rules/
+│   └── unit/
+├── .env.example
+├── .gitignore
+├── firebase.json
+├── firestore.rules
+├── firestore.indexes.json
+├── storage.rules
+├── package.json
+├── package-lock.json
+├── vercel.json
+├── vite.config.js
+└── README.md
 ```
 
-## Quick start (preview mode)
+## Installation
 
-Requires **Node.js 20+** and npm.
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+- Firebase project
+- OpenWeatherMap API key
+
+Development was tested using Node.js 24.
+
+### Step 1: Clone the Repository
 
 ```bash
-git clone <your-repo-url> kau-eats
-cd kau-eats
-npm install
-npm run dev          # http://localhost:5173
+git clone https://github.com/lama2005223-hash/KAU-Eats.git
+cd KAU-Eats
 ```
 
-Without a `.env` file the app runs in **read-only preview mode**. It shows the bundled fictional dataset with a visible banner, and sign-in and every write are disabled. Nothing is simulated or saved. Set up Firebase (below) to enable everything.
+Repository access is required because the repository is private.
 
-Useful scripts:
-
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Dev server (includes the `/api/weather` proxy) |
-| `npm run build` / `npm run preview` | Production build / serve the build |
-| `npm run lint` | ESLint |
-| `npm test` | Unit tests |
-| `npm run test:rules` | Security-rules tests in the Firebase emulator (needs Java) |
-| `npm run emulators` | Start the local Firebase emulators |
-| `npm run seed:demo` | Import the fictional demo dataset into Firestore |
-| `npm run import:data -- data/real.json --clear-demo` | Import verified data and remove demo data |
-| `npm run set-admin -- user@example.com` | Grant admin (Admin SDK) |
-
-## Firebase setup
-
-1. Create a project at <https://console.firebase.google.com>.
-2. **Authentication** → Sign-in method → enable **Email/Password**.
-3. **Firestore Database** → create the database in production mode, in a region near Saudi Arabia (for example `me-central2` if offered, otherwise `europe-west`).
-4. **Storage** → Get started. (New projects may need the Blaze plan for Storage. Check the current Firebase pricing page.)
-5. **Project settings → Your apps → Web app**: register an app and copy its config into `.env` (see below).
-6. Deploy the rules and indexes:
-   ```bash
-   npm install -g firebase-tools     # or use: npx firebase
-   firebase login
-   firebase use --add                # choose your project
-   firebase deploy --only firestore:rules,firestore:indexes,storage
-   ```
-7. *(Optional, Blaze plan)* Deploy the Cloud Functions that power **Most popular** sorting and the **Make admin** button:
-   ```bash
-   cd functions && npm install && cd ..
-   firebase deploy --only functions
-   ```
-   Without functions the app still works. Popularity counts stay at 0, and roles are assigned with `scripts/set-admin.js`.
-8. **Authentication → Settings → Authorized domains**: add your deployment domain (for example `kau-eats.vercel.app`).
-
-### Data model (Firestore)
-
-| Collection | Notes |
-|---|---|
-| `users/{uid}` | `uid, displayName, email, role, createdAt, updatedAt`. `role` is display-only; authority comes from the `admin` custom claim. |
-| `users/{uid}/favorites/{itemType_itemId}` | `itemId, itemType ('place'/'product'), createdAt` |
-| `places/{id}` | bilingual names/descriptions/directions/landmarks, `category` (`foodTruck`/`cafeteria`/`cafe`), building, zone, floor, `latitude/longitude` + `coordinatesVerified`, images, `menuImageUrls[]`, `openingHours`, `operatingStatus`, `isFeatured`, `isPublished`, `isArchived`, `isDemo`, `lastMenuUpdatedAt`, timestamps |
-| `products/{id}` | `placeId`, bilingual names, `category`, `comparisonGroup`, `searchAliases[]`, `price` (number, or **null when unknown**), `currency: 'SAR'`, `size`, `imageUrl`, `availability`, `isPublished`, `isArchived`, `isDemo`, timestamps |
-| `buildings/{id}` | bilingual names, `buildingNumber`, `zone`, optional coordinates |
-| `reviews/{uid_placeId}` | `userId, placeId, displayName, rating, comment, moderationStatus ('published'/'hidden')`, timestamps |
-| `suggestions/{id}` | `userId, userDisplayName, placeId, productId, correctionType, description, supportingImageUrl, status, adminNotes, reviewedBy`, timestamps |
-| `stats/{itemType_itemId}` | `favoriteCount`. Written only by Cloud Functions. |
-
-**Deletion and archiving.** Archiving a place unpublishes it and its products but keeps reviews and references, and it can be restored. A place can be hard-deleted only once it has no products. Replaced or removed images are deleted from Storage.
-
-## Weather API setup
-
-1. Create a free key at <https://openweathermap.org/api> (new keys can take up to about 2 hours to activate).
-2. Put it in `.env` as `OPENWEATHER_API_KEY=...`. There is **no `VITE_` prefix**, so it is never bundled into the browser.
-3. `npm run dev` serves `/api/weather` through a Vite middleware. On Vercel, `api/weather.js` does the same and is edge-cached for 15 minutes.
-4. The browser also caches results for 15 minutes in localStorage and labels them **Live** or **cached**.
-
-## Environment variables
-
-Copy `.env.example` to `.env` (which is git-ignored) and fill in:
-
-| Variable | Where | Notes |
-|---|---|---|
-| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | client | Public Firebase web identifiers; security comes from the rules |
-| `VITE_FIREBASE_FUNCTIONS_REGION` | client | Default `us-central1` |
-| `VITE_USE_FIREBASE_EMULATORS` | client | `true` to use local emulators |
-| `OPENWEATHER_API_KEY` | **server only** | Read by the weather proxy |
-| `GOOGLE_APPLICATION_CREDENTIALS` | **scripts only** | Path to a service-account JSON. **Never commit it.** |
-
-## Creating the first administrator
-
-Admin rights come from the Firebase Auth **custom claim** `admin: true`. Only the Admin SDK can set it, so users can never grant it to themselves.
-
-1. Register normally in the app with the admin's email.
-2. In Firebase Console → Project settings → Service accounts → **Generate new private key**. Save it as `service-account.json` in the project root. It is git-ignored; never share it.
-3. Run:
-   ```bash
-   GOOGLE_APPLICATION_CREDENTIALS=./service-account.json npm run set-admin -- admin@example.com
-   ```
-4. The admin logs out and back in, and the **Admin Dashboard** link appears. Further admins can be promoted from **Manage users** (needs Functions) or with the same script (`--revoke` to remove).
-
-## Importing campus data
-
-The team is collecting real information for about 12 places (5 food trucks, 3 cafeterias, 4 cafés).
-
-1. Copy `data/import-template.json` (nested places → products) or `data/import-template.csv` (one row per product) and fill it with **verified** data:
-   - Use `null` / blank for anything unknown. **Never write 0 for an unknown price.**
-   - Only set `latitude`/`longitude` and `coordinatesVerified: true` for coordinates checked on campus.
-   - Put photos in `public/images/...` and reference them as `/images/...`, or upload them later from the admin dashboard.
-   - Fill in `verifiedAt` (YYYY-MM-DD). It becomes the place's "menu updated" date.
-2. Check it without writing anything:
-   ```bash
-   GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node scripts/import-data.js data/real.json --dry-run
-   ```
-3. Import it and remove the fictional demo data in one step:
-   ```bash
-   GOOGLE_APPLICATION_CREDENTIALS=./service-account.json npm run import:data -- data/real.json --clear-demo
-   ```
-
-IDs come from the file, so re-running the import updates documents instead of duplicating them. Demo records are flagged `isDemo: true`, labelled in the UI, and are what `--clear-demo` removes. The demo seed in `src/data/demo-seed.json` is **entirely fictional**: names, prices, hours and buildings are invented, and it has no coordinates.
-
-## Testing
+### Step 2: Install Dependencies
 
 ```bash
-npm run lint          # ESLint (React Hooks rules included)
-npm test              # 43 unit tests: search, Arabic normalisation, sorting, weather logic,
-                      # weather caching/failure, validation, i18n key parity, import, comparison
-npm run test:rules    # Firestore + Storage rules tests (needs Java 21+ and the emulator download)
+npm ci
 ```
 
-See [`docs/TESTING.md`](docs/TESTING.md) for the full manual test checklist, with a column to record results.
+### Step 3: Configure Environment Variables
 
-## Deployment (Vercel)
+Create a `.env` file using `.env.example` and configure the Firebase and OpenWeatherMap credentials.
 
-1. Push the repository to GitHub.
-2. In Vercel: **New Project → Import** the repo. The framework is detected as Vite, the build command is `npm run build` and the output folder is `dist` (all set in `vercel.json`).
-3. Add all `VITE_FIREBASE_*` variables and `OPENWEATHER_API_KEY` under **Settings → Environment Variables**.
-4. Deploy. `vercel.json` rewrites every non-`/api` path to `index.html`, so deep links like `/places/abc` or `/admin/menus` work on refresh.
-5. Add the Vercel domain to Firebase **Authorized domains**.
-6. Deploy the rules (and optionally the functions) from your machine:
-   `firebase deploy --only firestore:rules,firestore:indexes,storage`.
+### Step 4: Run the Application
 
-> This repository has **not** been deployed by the author of this README. Record the live URL here once the team has deployed and verified it: `https://…`
+```bash
+npm run dev
+```
 
-## Known limitations
+Open the application at:
 
-- **Demo data only until the team imports real data.** The 12 seed places are fictional; no real KAU businesses, prices, hours or coordinates are included.
-- **Campus zones are placeholders** (`Zone 1–4` in `src/utils/constants.js`). Rename them once the team agrees on how to divide the campus.
-- **Hero and placeholder images are original illustrations**, not photographs. Add a licensed food photo at `public/images/hero.jpg` and update `HERO_IMAGE` in `src/pages/Home.jsx`.
-- **Popularity sorting and in-app role changes need Cloud Functions** (Blaze plan). Without them, popularity is 0 everywhere and roles are set with the script.
-- **Search is client-side.** It is ideal for a small dataset (it loads the published dataset once). Hundreds of places would need a search service.
-- **Rating averages are computed in the browser** from published reviews, which are public. That is fine at this scale, and clients cannot tamper with an aggregate.
-- **Opening status is entered manually** by admins. There is no live open/closed calculation.
-- **The weather icon** is loaded from `openweathermap.org`.
-- **Fonts** load from Google Fonts. If blocked, the app falls back to system fonts.
+http://localhost:5173/
 
-## Team
+On Windows PowerShell, use `npm.cmd` if npm scripts are blocked.
 
-| Member | Role | Contributions |
-|---|---|---|
-| *Name (placeholder)* | Project Manager | *to be filled by the team* |
-| *Name (placeholder)* | Frontend Developer | *to be filled by the team* |
-| *Name (placeholder)* | Backend Developer | *to be filled by the team* |
+## Environment Variables
+
+Create a `.env` file with the following variables:
+
+```env
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_FUNCTIONS_REGION=us-central1
+VITE_USE_FIREBASE_EMULATORS=false
+OPENWEATHER_API_KEY=
+```
+
+The OpenWeatherMap API key is stored server-side and is not exposed in the frontend bundle.
+
+Environment files and private service-account credentials are excluded from GitHub for security purposes.
+
+## Usage Instructions
+
+1. Open the KAU Eats website.
+2. Browse available campus dining locations.
+3. Search for restaurants or products.
+4. Filter results by category, building, or zone.
+5. View menus and prices.
+6. Compare product prices.
+7. Register or log in to your account.
+8. Save favorite places and products.
+9. Submit ratings, reviews, and suggestions.
+10. View weather-based recommendations.
+11. Manage your personal profile.
+
+Authorized administrators can access the administrator dashboard to maintain campus dining information.
+
+## External API Integration
+
+KAU Eats integrates the OpenWeatherMap Current Weather API to provide weather information for Jeddah.
+
+The application uses temperature-based recommendations to help users discover suitable food and drinks.
+
+The API implementation includes:
+
+- Server-side API requests
+- API key protection
+- Loading states
+- Error handling
+- Response caching
+- Fallback behavior
+- Data processing and display
+- Weather-based product recommendations
+
+The weather endpoint is implemented using a Vercel serverless function.
+
+## Firebase Integration
+
+Firebase Authentication and Cloud Firestore provide the application's backend services.
+
+Firebase is used for:
+
+- User authentication
+- User profiles
+- Dining locations
+- Products and menus
+- Favorites
+- Reviews
+- Suggestions
+- User roles
+- Data persistence
+
+Firebase Security Rules restrict unauthorized access and modifications.
+
+Administrator privileges are managed through Firebase Authentication custom claims.
+
+## Testing Results
+
+The completed core functional tests passed successfully.
+
+| Test | Result |
+|---|---|
+| Unit Testing | 45/45 Passed |
+| ESLint | Passed |
+| Production Build | Passed |
+| User Registration | Passed |
+| User Login | Passed |
+| User Logout | Passed |
+| Session Management | Passed |
+| Profile Management | Passed |
+| Password Reset | Passed |
+| Email Change | Passed |
+| Protected Routes | Passed |
+| Unauthorized User Redirection | Passed |
+| Role-Based Access Control | Passed for tested user routes |
+| Weather API Integration | Passed |
+| API Error Handling | Passed |
+| Search and Autocomplete | Passed |
+| Filtering and Sorting | Passed |
+| Price Comparison | Passed |
+| Favorites | Passed |
+| Data Persistence | Passed |
+| Building Recommendations | Passed for tested building |
+| Review Submission | Passed |
+| Suggestion Submission | Passed |
+| Desktop Layout | Passed in tested view |
+| Mobile - iPhone 16 | Passed in tested view |
+| Tablet - iPad Mini | Passed in tested view |
+| Mobile Navigation | Passed |
+| Live Deployment | Passed |
+| Production User Flows | Passed |
+
+The application was successfully deployed, and its core functionality was verified in the production environment.
+
+Firebase Security Rules were also reviewed in the source code.
+
+### Testing Commands
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+For additional security rules testing:
+
+```bash
+npm run test:rules
+```
+
+## Screenshots
+
+### Home Page
+
+![Home Page](docs/screenshots/local-verification/01-home-en-desktop.jpg)
+
+### Explore Page
+
+![Explore Page](docs/screenshots/local-verification/02-explore-places-en.jpg)
+
+### Place Details
+
+![Place Details](docs/screenshots/local-verification/03-place-details-zed-en.jpg)
+
+### Arabic Interface
+
+![Arabic Interface](docs/screenshots/local-verification/04-place-details-kiaora-ar.jpg)
+
+### Mobile Interface
+
+![Mobile Interface](docs/screenshots/local-verification/05-home-ar-mobile.jpg)
+
+### Tablet Interface
+
+![Tablet Interface](docs/screenshots/local-verification/09-explore-foodtrucks-tablet.jpg)
+
+## Deployment
+
+KAU Eats is successfully deployed on Vercel.
+
+Live Website:
+
+https://kau-eats.vercel.app/
+
+### Deployment Configuration
+
+| Setting | Value |
+|---|---|
+| Hosting Platform | Vercel |
+| Framework | Vite |
+| Build Command | npm run build |
+| Output Directory | dist |
+| Production Branch | main |
+| Database | Cloud Firestore |
+| Authentication | Firebase Authentication |
+| External API | OpenWeatherMap |
+| Hosting Plan | Hobby |
+| Firebase Plan | Spark |
+
+The project uses free-tier services and does not require a paid subscription for its deployed core functionality.
+
+## Innovation
+
+KAU Eats combines several features into one campus dining discovery platform:
+
+- Intelligent weather-based recommendations
+- Building-based dining recommendations
+- Bilingual product search
+- Product price comparison
+- Real campus dining information
+- Personalized favorites
+- Community reviews
+- User suggestions and corrections
+
+These features help students discover dining options, compare prices, and make informed decisions while saving time on campus.
+
+## Code Quality
+
+The project follows software development practices, including:
+
+- Modular component structure
+- Reusable React components
+- Separation of concerns
+- React Hooks and Context API
+- Organized folder structure
+- Clear naming conventions
+- Error handling
+- Form validation
+- Lazy-loaded images
+- API response caching
+- Responsive styling
+- Accessibility considerations
+- Automated unit testing
+- ESLint code validation
+
+## Operational Scope
+
+The deployed application uses free-tier services.
+
+Optional Firebase Cloud Functions for popularity counters and in-app administrator role changes are not enabled in the current deployment.
+
+Campus information can be updated by authorized administrators as needed.
+
+Further testing can cover additional device widths, dependency audit findings, and comprehensive Firebase emulator-based security checks.
+
+KAU Eats is a dining discovery guide and does not provide ordering, payments, or delivery services.
+
+## Team Members
+
+| Member | Responsibilities |
+|---|---|
+| Student 1 | Project setup, UI design, and Firebase configuration |
+| Student 2 | Administrator dashboard and admin functionality testing |
+| Student 3 | Campus data collection, menus, prices, and images |
+| Student 4 | Weather API integration and user functionality testing |
+| Student 5 | Final integration, testing, GitHub, and deployment |
+
+## Course Requirements Checklist
+
+- [x] React-based web application
+- [x] React Router
+- [x] CSS3 styling
+- [x] React Hooks and Context API
+- [x] User registration and login
+- [x] Secure password handling
+- [x] Session management
+- [x] User profile management
+- [x] Protected routes
+- [x] Unauthorized user redirection
+- [x] Role-based access control
+- [x] External API integration
+- [x] API error handling
+- [x] Loading indicators
+- [x] Data processing and display
+- [x] Form validation
+- [x] Search and filtering
+- [x] Data persistence
+- [x] Reusable components
+- [x] Organized project structure
+- [x] Responsive design implementation
+- [x] Automated unit testing
+- [x] Production build
+- [x] GitHub repository
+- [x] README documentation
+- [x] Installation instructions
+- [x] Usage instructions
+- [x] Live deployed application
+
+## Additional Documentation
+
+- [Testing Documentation](docs/TESTING.md)
+- [Course Requirements Mapping](docs/TRACEABILITY.md)
+- [Demo Outline](docs/DEMO_OUTLINE.md)
+- [Campus Data](data/kau-campus-data.json)
 
 ## Attribution
 
-- Map tiles and data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, rendered with [Leaflet](https://leafletjs.com).
-- Weather data by [OpenWeatherMap](https://openweathermap.org).
-- Icons: [Lucide](https://lucide.dev) (ISC licence).
-- Fonts: Poppins, Inter, Cairo via Google Fonts (SIL Open Font Licence).
-- The logo, favicon, hero illustration and demo placeholder images are original SVG artwork made for this project. The official KAU emblem is **not** used.
+- Weather data: OpenWeatherMap
+- Map data: OpenStreetMap
+- Interactive maps: Leaflet
+- Icons: Lucide
+- Fonts: Google Fonts
 
-## Course requirement checklist
+## Academic Purpose
 
-See [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) for the full mapping. In short:
+Developed for CPIT-405 — Web Applications at King Abdulaziz University.
 
-- [x] React (latest), React Router, Hooks + Context, CSS3, fetch
-- [x] Authentication: register, login, secure password handling (Firebase), sessions, profile management
-- [x] Protected routes with redirect and return-to, plus role-based admin access backed by security rules
-- [x] External API (OpenWeatherMap) with loading, error and fallback states
-- [x] Form validation, loading indicators, error messages, search and filtering, persistence (Firestore + localStorage)
-- [x] Modular structure, reusable components, responsive and accessible UI, performance (code splitting, lazy images, debouncing, caching)
-- [ ] Live deployed demo: *team to deploy and add the URL*
-- [ ] 5–10 min video and in-class presentation: see [`docs/DEMO_OUTLINE.md`](docs/DEMO_OUTLINE.md)
+KAU Eats is an independent educational project demonstrating React development, authentication, protected routes, external API integration, database management, responsive web design, and modern web application deployment.
+
+---
+
+**KAU Eats — Your campus. Your cravings.**
