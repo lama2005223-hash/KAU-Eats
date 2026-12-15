@@ -1,0 +1,44 @@
+{
+  "name": "kau-eats",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "KAU Eats — campus dining discovery guide for the KAU female campus (CPIT-405 student project)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:rules": "firebase emulators:exec --project demo-kau-eats --only firestore,storage \"vitest run --config vitest.rules.config.js\"",
+    "seed:demo": "node scripts/import-data.js src/data/demo-seed.json",
+    "import:data": "node scripts/import-data.js",
+    "set-admin": "node scripts/set-admin.js",
+    "emulators": "firebase emulators:start --project demo-kau-eats"
+  },
+  "dependencies": {
+    "firebase": "^13.5.0",
+    "i18next": "^27.2.12",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "firebase-admin": "^14.6.0",
+    "firebase-tools": "^15.39.0",
+    "globals": "^17.15.0",
+    "jsdom": "^31.3.0",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

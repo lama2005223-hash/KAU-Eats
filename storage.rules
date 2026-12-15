@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// KAU Eats — Firebase Storage Security Rules
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isImage() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+    function underLimit(mb) { return request.resource.size < mb * 1024 * 1024; }
+
+    // Dining images: public read, admin-only write (place photos, location photos)
+    match /places/{placeId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isImage() && underLimit(5);
+      allow delete: if isAdmin();
+    }
+
+    // Original photographed menus
+    match /menus/{placeId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isImage() && underLimit(5);
+      allow delete: if isAdmin();
+    }
+
+    // Product photos
+    match /products/{productId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isImage() && underLimit(5);
+      allow delete: if isAdmin();
+    }
+
+    // Supporting images attached to update suggestions: private to owner + admins
+    match /suggestions/{uid}/{fileName} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid && isImage() && underLimit(5);
+      allow update: if false;
+      allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // Everything else is closed.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

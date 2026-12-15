@@ -1,0 +1,67 @@
+{
+  "_comment": "KAU Eats data import template. Copy this file, fill in VERIFIED information collected on campus, then run: npm run import:data -- data/your-file.json. Use null for anything unknown (never 0 for an unknown price). Image fields accept a public URL or a path under /public.",
+  "isDemo": false,
+  "buildings": [
+    {
+      "id": "building-slug",
+      "nameEn": "",
+      "nameAr": "",
+      "buildingNumber": "",
+      "zone": "zone-1",
+      "latitude": null,
+      "longitude": null,
+      "descriptionEn": "",
+      "descriptionAr": ""
+    }
+  ],
+  "places": [
+    {
+      "id": "place-slug",
+      "nameEn": "",
+      "nameAr": "",
+      "descriptionEn": "",
+      "descriptionAr": "",
+      "category": "foodTruck | cafeteria | cafe",
+      "buildingId": "building-slug",
+      "buildingNameEn": "",
+      "buildingNameAr": "",
+      "zone": "zone-1",
+      "floor": "",
+      "directionsEn": "",
+      "directionsAr": "",
+      "landmarksEn": "",
+      "landmarksAr": "",
+      "latitude": null,
+      "longitude": null,
+      "coordinatesVerified": false,
+      "imageUrl": null,
+      "locationImageUrl": null,
+      "menuImageUrls": [],
+      "openingHours": "e.g. Sun–Thu 7:30–14:00",
+      "operatingStatus": "open | closed | temporarilyClosed | unknown",
+      "isFeatured": false,
+      "isPublished": true,
+      "verifiedAt": "YYYY-MM-DD",
+      "products": [
+        {
+          "id": "place-slug-1",
+          "nameEn": "",
+          "nameAr": "",
+          "descriptionEn": null,
+          "descriptionAr": null,
+          "category": "hotDrinks | coldDrinks | coffee | matcha | meals | sandwiches | snacks | desserts | other",
+          "comparisonGroup": "e.g. iced-matcha-latte",
+          "searchAliases": [
+            "alias",
+            "مرادف"
+          ],
+          "price": null,
+          "size": null,
+          "imageUrl": null,
+          "availability": "available | unavailable | seasonal | unknown",
+          "isPublished": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+rules_version = '2';
+
+// KAU Eats — Cloud Firestore Security Rules
+// Admin authority comes ONLY from the Firebase Auth custom claim `admin: true`,
+// which can be set exclusively with the Admin SDK (scripts/set-admin.js or the
+// setUserRole Cloud Function). The `role` field in /users is display-only.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function data() { return request.resource.data; }
+    function isStr(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function optStr(v, max) { return v == null || (v is string && v.size() <= max); }
+    function optNum(v) { return v == null || v is number; }
+    function isNowTs(v) { return v == request.time; }
+
+    function validCategory(c) { return c in ['foodTruck', 'cafeteria', 'cafe']; }
+    function validProductCategory(c) {
+      return c in ['hotDrinks', 'coldDrinks', 'coffee', 'matcha', 'meals', 'sandwiches', 'snacks', 'desserts', 'other'];
+    }
+    function validAvailability(a) { return a in ['available', 'unavailable', 'seasonal', 'unknown']; }
+    function validOperatingStatus(s) { return s in ['open', 'closed', 'temporarilyClosed', 'unknown']; }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+
+      // Profile creation at registration — role is forced to "user".
+      allow create: if isSelf(uid)
+        && data().keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data().uid == uid
+        && isStr(data().displayName, 1, 80)
+        && data().email == request.auth.token.email
+        && data().role == 'user'
+        && isNowTs(data().createdAt) && isNowTs(data().updatedAt);
+
+      // Users may only change their display name / email mirror. Never role.
+      allow update: if isSelf(uid)
+        && data().diff(resource.data).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+        && isStr(data().displayName, 1, 80)
+        && data().email == request.auth.token.email
+        && isNowTs(data().updatedAt);
+
+      allow delete: if false;
+
+      // ---- favorites subcollection: users/{uid}/favorites/{itemType_itemId} ----
+      match /favorites/{favoriteId} {
+        allow read, delete: if isSelf(uid);
+        allow create: if isSelf(uid)
+          && data().keys().hasOnly(['itemId', 'itemType', 'createdAt'])
+          && data().itemType in ['place', 'product']
+          && isStr(data().itemId, 1, 128)
+          && favoriteId == data().itemType + '_' + data().itemId
+          && isNowTs(data().createdAt);
+        allow update: if false;
+      }
+    }
+
+    // ---------- dining data ----------
+    function validPlace() {
+      return data().keys().hasOnly([
+          'nameEn', 'nameAr', 'descriptionEn', 'descriptionAr', 'category',
+          'buildingId', 'buildingNameEn', 'buildingNameAr', 'zone', 'floor',
+          'directionsEn', 'directionsAr', 'landmarksEn', 'landmarksAr',
+          'latitude', 'longitude', 'coordinatesVerified',
+          'imageUrl', 'locationImageUrl', 'menuImageUrls', 'openingHours',
+          'operatingStatus', 'isFeatured', 'isPublished', 'isArchived', 'isDemo',
+          'verifiedAt', 'lastMenuUpdatedAt', 'createdAt', 'updatedAt'])
+        && isStr(data().nameEn, 1, 120)
+        && optStr(data().nameAr, 120)
+        && validCategory(data().category)
+        && optNum(data().latitude) && optNum(data().longitude)
+        && (data().latitude == null || (data().latitude >= -90 && data().latitude <= 90))
+        && (data().longitude == null || (data().longitude >= -180 && data().longitude <= 180))
+        && validOperatingStatus(data().operatingStatus)
+        && data().isPublished is bool
+        && data().isFeatured is bool
+        && data().menuImageUrls is list && data().menuImageUrls.size() <= 10;
+    }
+
+    function validProduct() {
+      return data().keys().hasOnly([
+          'placeId', 'nameEn', 'nameAr', 'descriptionEn', 'descriptionAr', 'category',
+          'comparisonGroup', 'searchAliases', 'price', 'currency', 'size', 'imageUrl',
+          'availability', 'isPublished', 'isArchived', 'isDemo', 'createdAt', 'updatedAt'])
+        && isStr(data().placeId, 1, 128)
+        && exists(/databases/$(database)/documents/places/$(data().placeId))
+        && isStr(data().nameEn, 1, 120)
+        && optStr(data().nameAr, 120)
+        && validProductCategory(data().category)
+        // An unknown price is stored explicitly as null — never as 0.
+        && (data().price == null || (data().price is number && data().price >= 0 && data().price <= 10000))
+        && data().currency == 'SAR'
+        && validAvailability(data().availability)
+        && data().searchAliases is list && data().searchAliases.size() <= 30
+        && data().isPublished is bool;
+    }
+
+    match /places/{placeId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create, update: if isAdmin() && validPlace();
+      allow delete: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if resource.data.isPublished == true || isAdmin();
+      allow create, update: if isAdmin() && validProduct();
+      allow delete: if isAdmin();
+    }
+
+    match /buildings/{buildingId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && isStr(data().nameEn, 1, 120)
+        && optNum(data().latitude) && optNum(data().longitude);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- reviews: id = {uid}_{placeId} → one review per user per place ----------
+    match /reviews/{reviewId} {
+      allow read: if resource.data.moderationStatus == 'published'
+        || (signedIn() && resource.data.userId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if signedIn()
+        && data().keys().hasOnly(['userId', 'placeId', 'displayName', 'rating', 'comment',
+                                  'moderationStatus', 'createdAt', 'updatedAt'])
+        && data().userId == request.auth.uid
+        && reviewId == request.auth.uid + '_' + data().placeId
+        && get(/databases/$(database)/documents/places/$(data().placeId)).data.isPublished == true
+        && data().rating is int && data().rating >= 1 && data().rating <= 5
+        && optStr(data().comment, 1000)
+        && isStr(data().displayName, 1, 80)
+        && data().moderationStatus == 'published'
+        && isNowTs(data().createdAt) && isNowTs(data().updatedAt);
+
+      // Owners edit content only; moderation status is untouched by owners.
+      allow update: if (signedIn() && resource.data.userId == request.auth.uid
+          && data().diff(resource.data).affectedKeys().hasOnly(['rating', 'comment', 'displayName', 'updatedAt'])
+          && data().rating is int && data().rating >= 1 && data().rating <= 5
+          && optStr(data().comment, 1000)
+          && isStr(data().displayName, 1, 80)
+          && isNowTs(data().updatedAt))
+        || (isAdmin()
+          && data().diff(resource.data).affectedKeys().hasOnly(['moderationStatus', 'updatedAt'])
+          && data().moderationStatus in ['published', 'hidden']);
+
+      allow delete: if (signedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+    }
+
+    // ---------- update suggestions ----------
+    match /suggestions/{suggestionId} {
+      allow read: if (signedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+
+      allow create: if signedIn()
+        && data().keys().hasOnly(['userId', 'userDisplayName', 'placeId', 'productId', 'correctionType',
+                                  'description', 'supportingImageUrl', 'status', 'adminNotes',
+                                  'createdAt', 'updatedAt', 'reviewedBy'])
+        && data().userId == request.auth.uid
+        && isStr(data().placeId, 1, 128)
+        && (data().productId == null || isStr(data().productId, 1, 128))
+        && data().correctionType in ['incorrectPrice', 'productUnavailable', 'missingProduct',
+                                     'incorrectHours', 'incorrectLocation', 'closedOrRelocated',
+                                     'outdatedMenu', 'other']
+        && isStr(data().description, 10, 1000)
+        && optStr(data().supportingImageUrl, 2048)
+        && data().status == 'pending'
+        && data().adminNotes == ''
+        && data().reviewedBy == null
+        && isNowTs(data().createdAt) && isNowTs(data().updatedAt);
+
+      // Only administrators process suggestions. Approval never edits dining data by itself.
+      allow update: if isAdmin()
+        && data().diff(resource.data).affectedKeys().hasOnly(['status', 'adminNotes', 'reviewedBy', 'updatedAt'])
+        && data().status in ['pending', 'underReview', 'approved', 'rejected']
+        && optStr(data().adminNotes, 2000);
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- aggregate statistics (written only by Cloud Functions / Admin SDK) ----------
+    match /stats/{statId} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

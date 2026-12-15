@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="KAU Eats — discover food trucks, cafeterias and cafés on the KAU female campus. An independent student project." />
+    <meta name="theme-color" content="#006747" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>KAU Eats — Your campus. Your cravings.</title>
+    <script>
+      // Apply saved theme/language before first paint to avoid a flash.
+      (function () {
+        try {
+          var t = localStorage.getItem('kaueats.theme');
+          document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+          var l = localStorage.getItem('kaueats.lang');
+          if (l === 'ar') { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
+        } catch (e) { document.documentElement.dataset.theme = 'light'; }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>KAU Eats requires JavaScript.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
